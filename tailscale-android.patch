@@ -1385,7 +1385,7 @@ index c8b31d0..347ec3c 100644
  		r.enableIPForwarding()
  	}
  
-@@ -1646,12 +1649,104 @@ func mustRouteTable(num int) RouteTable {
+@@ -1646,12 +1649,106 @@ func mustRouteTable(num int) RouteTable {
  	},
  }
  
@@ -1451,21 +1451,12 @@ index c8b31d0..347ec3c 100644
 +			Mask:     tsconst.LinuxFwmarkMaskNum,
 +			Table:    mainRouteTable.Num,
 +		},
-+
-+		// Priority 13001: packets not marked with the bypass mark go to
-+		// the Tailscale table. When a VPN is up, its rules at 13000 catch
-+		// traffic first; otherwise Tailscale is the fallback.
-+		{
-+			Priority: 7801, // 5200 + 7801 = 13001
-+			Invert:   true,
-+			Mark:     tsconst.LinuxBypassMarkNum,
-+			Mask:     tsconst.LinuxFwmarkMaskNum,
-+			Table:    tailscaleRouteTable.Num,
-+		},
 +	}
 +
-+	// Exit node / subnet router: route traffic arriving from the tailnet
-+	// out through the current default network's table.
++	// Exit-node / subnet-router packets must be sent to the physical network
++	// before the general Tailscale-table fallback below. Table 52 has a
++	// default route via tailscale0, so placing this rule later would loop
++	// forwarded packets back into the tunnel.
 +	if table := detectAndroidDefaultTable(); table > 0 {
 +		rules = append(rules, netlink.Rule{
 +			Priority: 7801, // 5200 + 7801 = 13001
@@ -1474,6 +1465,17 @@ index c8b31d0..347ec3c 100644
 +			Table:    table,
 +		})
 +	}
++
++	rules = append(rules, netlink.Rule{
++		// Priority 13001: packets not marked with the bypass mark go to
++		// the Tailscale table. When a VPN is up, its rules at 13000 catch
++		// traffic first; otherwise Tailscale is the fallback.
++		Priority: 7801, // 5200 + 7801 = 13001
++		Invert:   true,
++		Mark:     tsconst.LinuxBypassMarkNum,
++		Mask:     tsconst.LinuxFwmarkMaskNum,
++		Table:    tailscaleRouteTable.Num,
++	})
 +
 +	return rules
 +}

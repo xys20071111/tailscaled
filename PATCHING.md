@@ -29,7 +29,7 @@ source files touched. The changes fall into these groups:
 | Tun default | `defaultTunName()` returns `tailscale0,userspace-networking` | Yes — try a real TUN, fall back to netstack when the ROM refuses the device. |
 | Combined binary | Create a `tailscale` symlink next to `tailscaled` at startup | Yes — the module ships one combined binary. |
 | Firewall marks | `tsconst` mask/subnet/bypass marks moved to bits 25:28, bypass mark also sets bit 17 (ProtectedFromVPN) | Yes — netd already owns bits 0-20, so the Linux defaults collide with Android's routing. This module goes further than the fork and also marks tailscaled's own sockets with the physical network's netId + protect bits (see the socket marking section below). |
-| Policy routing | `getAndroidIPRules()` in the Linux router (CGNAT rule at 12500, subnet/mark rules at 13001, exit-node rule via the current default table) + `getAndroidDefaultTable()` | Yes — this is what makes TUN mode work next to netd and other VPNs. |
+| Policy routing | `getAndroidIPRules()` in the Linux router (CGNAT rule at 12500, exit-node mark rule before the Tailscale-table fallback at 13001, plus `getAndroidDefaultTable()`) | Yes — this is what makes TUN mode work next to netd and other VPNs. |
 | IP forwarding | Enable `/proc/sys/net/ipv4/ip_forward` on Android when advertising routes | Yes — there is no init script on a rooted phone. |
 | mangle marking | Divert `mangle/PREROUTING` to `ts-prerouting` and mark packets arriving on the tunnel there | Yes — Android's routing decision for forwarded traffic happens before `filter/FORWARD`, where upstream sets the mark. |
 | MASQUERADE rules | Extra `-i tun ! -o tun` and `-o tun` MASQUERADE in `nat/ts-postrouting`, plus fixed MSS 1200 rules | No — upstream now has `AddSNATRule` (masked MASQUERADE) and `ClampMSSToPMTU`, which cover the same cases. |
@@ -170,6 +170,14 @@ detection.
 Traffic owned by other apps to tailnet IPs keeps working while a foreign VPN
 is connected, because the router's dst-CGNAT rules (12500) sit above netd's
 secure-VPN UID rules (13000); that part does not depend on the socket marks.
+
+Exit-node/subnet-router packets carry the subnet-route mark. At priority
+13001, their physical-network table lookup must precede the general
+"not bypass-marked → table 52" fallback: table 52 has a default route via
+`tailscale0`, which would otherwise capture those packets and send them back
+into the tunnel. The physical-network lookup uses the detected underlying
+network table, so this ordering preserves the socket-marking path that keeps
+tailscaled's own traffic outside a coexisting VPN.
 
 
 Notes:
