@@ -1,6 +1,6 @@
 {
-  "version": "v1.106.4",
-  "versionCode": "11064",
-  "zipUrl": "https://github.com/xys20071111/tailscaled/releases/download/v1.106.4/Magisk-Tailscaled-v1.106.4.zip",
+  "version": "v1.106.5",
+  "versionCode": "11065",
+  "zipUrl": "https://github.com/xys20071111/tailscaled/releases/download/v1.106.5/Magisk-Tailscaled-v1.106.5.zip",
   "changelog": "https://raw.githubusercontent.com/xys20071111/tailscaled/main/CHANGELOG.md"
 }

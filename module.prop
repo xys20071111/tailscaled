@@ -1,7 +1,7 @@
 id=tailscaled
 name=Tailscaled
-version=v1.106.4
-versionCode=11064
+version=v1.106.5
+versionCode=11065
 author=repotitan
 description=Tailscale. The easiest, most secure way to use WireGuard and 2FA.
 updateJson=https://raw.githubusercontent.com/xys20071111/tailscaled/refs/heads/main/update.json
